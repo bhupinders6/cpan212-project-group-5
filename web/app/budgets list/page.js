@@ -1,23 +1,37 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 export const metadata = {
   title: 'Budgets',
 };
 
-export default async function BudgetsListPage() {
+export default function BudgetsListPage() {
+  return <Suspense fallback={<p>Loading budgets...</p>}><BudgetsList /></Suspense>;
+}
+
+async function BudgetsList() {
   let budgets = [];
   let fetchError = false;
+  let res;
+  const token = (await cookies()).get('client_session')?.value;
+  if (!token) redirect('/clients/login');
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
   try {
-    const res = await fetch('http://localhost:4000/api/budgets', {
+    res = await fetch(`${apiUrl}/api/budgets`, {
+      headers: { Cookie: `client_session=${token}` },
       cache: 'no-store',
     });
-    if (res.ok) {
-      budgets = await res.json();
-    } else {
-      fetchError = true;
-    }
   } catch (err) {
+    fetchError = true;
+  }
+
+  if (res?.status === 401) redirect('/clients/login');
+  if (res?.ok) {
+    budgets = await res.json();
+  } else {
     fetchError = true;
   }
 
