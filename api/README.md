@@ -43,6 +43,7 @@ Check that it is running at [http://localhost:4000/health](http://localhost:4000
 | DELETE | `/api/budgets/:id` | Delete a budget |
 | POST | `/api/clients/register` | Register a client |
 | POST | `/api/clients/login` | Log in with email and password |
+| POST | `/api/clients/logout` | Log out and end the current session |
 | GET | `/api/clients/me` | Get the client associated with the login session |
 
 
@@ -77,6 +78,12 @@ curl -i -X POST http://localhost:4000/api/clients/register -H "Content-Type: app
 ```bash
 curl -i -c cookies.txt -X POST http://localhost:4000/api/clients/login -H "Content-Type: application/json" -d '{"email":"sam@example.com","password":"example-password"}'
 curl -i -b cookies.txt http://localhost:4000/api/clients/me
+```
+
+**Log out (Expect 200):**
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:4000/api/clients/logout
 ```
 
 ## Testing
