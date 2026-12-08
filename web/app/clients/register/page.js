@@ -20,6 +20,7 @@ export default function ClientRegistrationPage() {
       name: formData.get("name"),
       email: formData.get("email"),
       phone: formData.get("phone"),
+      password: formData.get("password"),
     };
 
     try {
@@ -78,6 +79,11 @@ export default function ClientRegistrationPage() {
         <div style={{ marginBottom: "1.5rem" }}>
           <label htmlFor="phone" style={{ display: "block", marginBottom: "0.5rem", fontWeight: "bold" }}>Phone</label>
           <input id="phone" name="phone" type="tel" autoComplete="tel" required maxLength={40} className="input-field" style={{ width: "100%", padding: "0.5rem" }} />
+        </div>
+
+        <div style={{ marginBottom: "1.5rem" }}>
+          <label htmlFor="password" style={{ display: "block", marginBottom: "0.5rem", fontWeight: "bold" }}>Password</label>
+          <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} className="input-field" style={{ width: "100%", padding: "0.5rem" }} />
         </div>
 
         <button type="submit" disabled={isLoading} className="button button-primary" style={{ width: "100%" }}>
