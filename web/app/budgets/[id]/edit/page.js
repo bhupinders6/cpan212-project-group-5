@@ -3,13 +3,13 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
+import { clientFetch } from '../../../components/clientFetch';
 
 export default function EditBudgetPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id;
 
-  const [userId, setUserId] = useState('');
   const [currency, setCurrency] = useState('');
   const [monthlyLimit, setMonthlyLimit] = useState('');
   const [month, setMonth] = useState('');
@@ -22,10 +22,12 @@ export default function EditBudgetPage() {
   useEffect(() => {
     if (!id) return;
 
-    fetch(`/api/budgets/${id}`)
-      .then((response) => response.json())
+    clientFetch(`/api/budgets/${id}`, {}, router)
+      .then((response) => {
+        if (!response.ok) throw new Error('Could not load budget data');
+        return response.json();
+      })
       .then((data) => {
-        setUserId(data.userId || '');
         setCurrency(data.currency || 'CAD');
         setMonthlyLimit(data.monthlyLimit ?? '');
         setMonth(data.month || '');
@@ -34,7 +36,7 @@ export default function EditBudgetPage() {
       .catch(() => {
         setError('Could not load budget data');
       });
-  }, [id]);
+  }, [id, router]);
 
   // to save the changes
   async function handleSubmit(e) {
@@ -44,7 +46,6 @@ export default function EditBudgetPage() {
     setError('');
 
     const budget = {
-      userId: userId,
       currency: currency,
       monthlyLimit: Number(monthlyLimit),
       month: month,
@@ -52,13 +53,13 @@ export default function EditBudgetPage() {
     };
 
     try {
-      const response = await fetch(`/api/budgets/${id}`, {
+      const response = await clientFetch(`/api/budgets/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(budget)
-      });
+      }, router);
 
       if (response.ok) {
         router.push('/budgets');
@@ -86,16 +87,6 @@ export default function EditBudgetPage() {
       {error && <p style={{ color: 'red' }}>{error}</p>}
 
       <form onSubmit={handleSubmit}>
-
-        <div>
-          <label>User ID:</label>
-          <input
-            type="text"
-            value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-            required
-          />
-        </div>
 
         <div>
           <label>Currency:</label>
