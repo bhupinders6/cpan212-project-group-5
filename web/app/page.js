@@ -10,6 +10,9 @@ export default function HomePage() {
       <p>
         <Link href="/clients/register">Register a Client</Link>
       </p>
+      <p>
+        <Link href="/clients/login">Client Login</Link>
+      </p>
     </div>
   );
 }
