@@ -27,3 +27,6 @@
 * **Amrit Tiwana (M4):** Upgraded Remittances list page with URL-synced filtering, sorting, and pagination. Fixed Create form to properly display backend Zod 400 validation errors.
 * **Bhupinder Singh:** Updated `api/src/controllers/budgets.js` to filter by currency and month, sort safely, and paginate budget results. Also, updated `web/app/budgets/page.js` so filters, sorting, and pages stay in the URL, and showed field error messages in the budget form.
 
+
+## M5
+* **Sitakant Sarangi:** Worked on Client Registration, Login and Logout, Protected Routes and Ownership.
