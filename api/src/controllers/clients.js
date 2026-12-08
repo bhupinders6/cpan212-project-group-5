@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { randomBytes } from 'node:crypto';
 import Client from '../models/client.js';
 import ClientSession from '../models/clientSession.js';
+import { getSessionToken } from '../middleware/requireClient.js';
 import { hashPassword, hashToken, verifyPassword } from '../utils/auth.js';
 
 const sessionDuration = 7 * 24 * 60 * 60 * 1000;
@@ -28,13 +29,6 @@ function validateBody(schema, req, res) {
   }));
   res.status(400).json({ error: 'Validation failed.', details });
   return null;
-}
-
-function getSessionToken(req) {
-  const cookies = (req.headers.cookie || '').split(';');
-  const sessionCookie = cookies.map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith('client_session='));
-  return sessionCookie ? sessionCookie.slice('client_session='.length) : null;
 }
 
 export const registerClient = async (req, res) => {
@@ -87,25 +81,7 @@ export const loginClient = async (req, res) => {
 };
 
 export const getCurrentClient = async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  const token = getSessionToken(req);
-  if (!token || !/^[0-9a-f]{64}$/.test(token)) {
-    return res.status(401).json({ error: 'Not logged in.' });
-  }
-
-  const session = await ClientSession.findOne({
-    tokenHash: hashToken(token),
-    expiresAt: { $gt: new Date() },
-  });
-  if (!session) {
-    return res.status(401).json({ error: 'Not logged in.' });
-  }
-
-  const client = await Client.findOne({ id: session.clientId });
-  if (!client) {
-    return res.status(401).json({ error: 'Not logged in.' });
-  }
-  res.json(client);
+  res.json(req.client);
 };
 
 export const logoutClient = async (req, res) => {
