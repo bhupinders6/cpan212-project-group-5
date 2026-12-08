@@ -5,6 +5,7 @@ import Link from "next/link";
 
 export default function ClientLoginPage() {
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -48,6 +49,27 @@ export default function ClientLoginPage() {
     }
   }
 
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await fetch("/api/clients/logout", { method: "POST" });
+      if (!response.ok) {
+        setError("Unable to log out. Please try again.");
+        return;
+      }
+
+      setSuccess("Logged out successfully.");
+    } catch (requestError) {
+      console.error("Client logout failed:", requestError);
+      setError("Unable to connect to the server. Please try again.");
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
+
   return (
     <main className="page-shell">
       <header className="page-header">
@@ -88,10 +110,14 @@ export default function ClientLoginPage() {
             style={{ width: "100%", padding: "0.5rem" }}
           />
         </div>
-        <button type="submit" disabled={isLoading} className="button button-primary" style={{ width: "100%" }}>
+        <button type="submit" disabled={isLoading || isLoggingOut} className="button button-primary" style={{ width: "100%" }}>
           {isLoading ? "Logging in..." : "Log In"}
         </button>
       </form>
+
+      <button type="button" onClick={handleLogout} disabled={isLoading || isLoggingOut} className="button" style={{ marginTop: "1rem" }}>
+        {isLoggingOut ? "Logging out..." : "Log Out"}
+      </button>
     </main>
   );
 }
