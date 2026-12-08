@@ -30,6 +30,13 @@ function validateBody(schema, req, res) {
   return null;
 }
 
+function getSessionToken(req) {
+  const cookies = (req.headers.cookie || '').split(';');
+  const sessionCookie = cookies.map(cookie => cookie.trim())
+    .find(cookie => cookie.startsWith('client_session='));
+  return sessionCookie ? sessionCookie.slice('client_session='.length) : null;
+}
+
 export const registerClient = async (req, res) => {
   const data = validateBody(clientSchema, req, res);
   if (!data) return;
@@ -81,10 +88,7 @@ export const loginClient = async (req, res) => {
 
 export const getCurrentClient = async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  const cookies = (req.headers.cookie || '').split(';');
-  const sessionCookie = cookies.map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith('client_session='));
-  const token = sessionCookie ? sessionCookie.slice('client_session='.length) : null;
+  const token = getSessionToken(req);
   if (!token || !/^[0-9a-f]{64}$/.test(token)) {
     return res.status(401).json({ error: 'Not logged in.' });
   }
@@ -102,4 +106,20 @@ export const getCurrentClient = async (req, res) => {
     return res.status(401).json({ error: 'Not logged in.' });
   }
   res.json(client);
+};
+
+export const logoutClient = async (req, res) => {
+  const token = getSessionToken(req);
+  if (token && /^[0-9a-f]{64}$/.test(token)) {
+    await ClientSession.deleteOne({ tokenHash: hashToken(token) });
+  }
+
+  res.set('Cache-Control', 'no-store');
+  res.clearCookie('client_session', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+  });
+  res.json({ message: 'Logged out successfully.' });
 };
