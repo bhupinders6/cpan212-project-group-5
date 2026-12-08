@@ -42,6 +42,8 @@ Check that it is running at [http://localhost:4000/health](http://localhost:4000
 | PUT | `/api/budgets/:id` | Replace/Update a budget |
 | DELETE | `/api/budgets/:id` | Delete a budget |
 | POST | `/api/clients/register` | Register a client |
+| POST | `/api/clients/login` | Log in with email and password |
+| GET | `/api/clients/me` | Get the client associated with the login session |
 
 
 ## Resource Details
@@ -60,12 +62,21 @@ The API stores budgets in MongoDB and uses Zod to validate the information. Budg
 
 ### Clients
 
-Client registrations are stored in MongoDB with a generated ID, name, email, and phone number. Email addresses must be unique.
+Client registrations are stored in MongoDB with a generated ID, name, email, phone number, and a securely hashed password. Email addresses must be unique. Passwords must be between 8 and 128 characters. Clients registered before passwords were added cannot log in until a password setup flow is implemented.
+
+Login creates a seven-day MongoDB-backed session and sets an HttpOnly, SameSite=Lax cookie. The cookie is Secure in production, so production deployments require HTTPS. The `/api/clients/me` endpoint checks the session; existing budget and remittance endpoints are not protected by login. Login has no rate limiting yet and should not be exposed publicly until brute-force protection is added.
 
 **Register a client (Expect 201):**
 
 ```bash
-curl -i -X POST http://localhost:4000/api/clients/register -H "Content-Type: application/json" -d '{"name":"Sam Lee","email":"sam@example.com","phone":"+1 555 0100"}'
+curl -i -X POST http://localhost:4000/api/clients/register -H "Content-Type: application/json" -d '{"name":"Sam Lee","email":"sam@example.com","phone":"+1 555 0100","password":"example-password"}'
+```
+
+**Log in and use the session (Expect 200):**
+
+```bash
+curl -i -c cookies.txt -X POST http://localhost:4000/api/clients/login -H "Content-Type: application/json" -d '{"email":"sam@example.com","password":"example-password"}'
+curl -i -b cookies.txt http://localhost:4000/api/clients/me
 ```
 
 ## Testing
