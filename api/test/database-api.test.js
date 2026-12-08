@@ -9,6 +9,14 @@ import Remittance from '../src/models/remittance.js';
 
 let server;
 let baseUrl;
+const sessionToken = 'a'.repeat(64);
+const sessionCookie = `client_session=${sessionToken}`;
+
+function mockLogin() {
+  const session = mock.method(ClientSession, 'findOne', async () => ({ clientId: 'client-id' }));
+  const client = mock.method(Client, 'findOne', async () => new Client({ id: 'client-id' }));
+  return () => { session.mock.restore(); client.mock.restore(); };
+}
 
 before(async () => {
   server = app.listen(0);
@@ -21,6 +29,7 @@ after(async () => {
 });
 
 test('remittance endpoints use the database and preserve the response shape', async () => {
+  const restoreLogin = mockLogin();
   const data = { recipient: 'Test', amount: 100, rate: 60, date: '2026-10-25', purpose: 'Family' };
   const document = new Remittance({ id: 'existing-id', ...data });
   const create = mock.method(Remittance, 'create', async () => document);
@@ -30,51 +39,53 @@ test('remittance endpoints use the database and preserve the response shape', as
   const remove = mock.method(Remittance, 'findOneAndDelete', async () => null);
   try {
     let response = await fetch(`${baseUrl}/api/remittances`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: sessionCookie }, body: JSON.stringify(data),
     });
     assert.equal(response.status, 201);
     assert.deepEqual(await response.json(), { id: 'existing-id', ...data });
-    assert.deepEqual(create.mock.calls[0].arguments[0], data);
+    assert.deepEqual(create.mock.calls[0].arguments[0], { ...data, clientId: 'client-id' });
 
-    response = await fetch(`${baseUrl}/api/remittances`);
+    response = await fetch(`${baseUrl}/api/remittances`, { headers: { Cookie: sessionCookie } });
     assert.deepEqual(await response.json(), [{ id: 'existing-id', ...data }]);
     assert.equal(list.mock.callCount(), 1);
+    assert.deepEqual(list.mock.calls[0].arguments[0], { clientId: 'client-id' });
 
     response = await fetch(`${baseUrl}/api/remittances/existing-id`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: 200 }),
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Cookie: sessionCookie }, body: JSON.stringify({ amount: 200 }),
     });
     assert.equal(response.status, 200);
-    assert.deepEqual(update.mock.calls[0].arguments[0], { id: 'existing-id' });
+    assert.deepEqual(update.mock.calls[0].arguments[0], { id: 'existing-id', clientId: 'client-id' });
     assert.deepEqual(update.mock.calls[0].arguments[1], { amount: 200 });
 
-    response = await fetch(`${baseUrl}/api/remittances/missing`, { method: 'DELETE' });
+    response = await fetch(`${baseUrl}/api/remittances/missing`, { method: 'DELETE', headers: { Cookie: sessionCookie } });
     assert.equal(response.status, 404);
   } finally {
-    create.mock.restore(); list.mock.restore(); exists.mock.restore(); update.mock.restore(); remove.mock.restore();
+    create.mock.restore(); list.mock.restore(); exists.mock.restore(); update.mock.restore(); remove.mock.restore(); restoreLogin();
   }
 });
 
 test('budget writes use validated fields and database failures surface', async () => {
+  const restoreLogin = mockLogin();
   const data = { userId: 'user-1', currency: 'CAD', monthlyLimit: 1000, month: 'November', year: 2026 };
   const document = new Budget({ id: 'budget-id', ...data });
   const create = mock.method(Budget, 'create', async () => document);
   const list = mock.method(Budget, 'find', async () => { throw new Error('Database unavailable'); });
   try {
     let response = await fetch(`${baseUrl}/api/budgets`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
       body: JSON.stringify({ ...data, id: 'untrusted-id' }),
     });
     assert.equal(response.status, 201);
     const body = await response.json();
     assert.equal(body.id, 'budget-id');
     assert.equal(body._id, undefined);
-    assert.deepEqual(create.mock.calls[0].arguments[0], data);
+    assert.deepEqual(create.mock.calls[0].arguments[0], { ...data, userId: 'client-id', clientId: 'client-id' });
 
-    response = await fetch(`${baseUrl}/api/budgets`);
+    response = await fetch(`${baseUrl}/api/budgets`, { headers: { Cookie: sessionCookie } });
     assert.equal(response.status, 500);
     assert.equal((await response.json()).error.message, 'Database unavailable');
   } finally {
-    create.mock.restore(); list.mock.restore();
+    create.mock.restore(); list.mock.restore(); restoreLogin();
   }
 });
 
@@ -218,5 +229,98 @@ test('logout removes the current session and clears the cookie', async () => {
     assert.equal(response.headers.get('set-cookie'), null);
   } finally {
     remove.mock.restore(); findSession.mock.restore();
+  }
+});
+
+test('protected resources require a valid session and only expose the current client records', async () => {
+  const tokenA = 'a'.repeat(64);
+  const tokenB = 'b'.repeat(64);
+  const hashA = createHash('sha256').update(tokenA).digest('hex');
+  const hashB = createHash('sha256').update(tokenB).digest('hex');
+  const session = mock.method(ClientSession, 'findOne', async query => {
+    if (query.tokenHash === hashA) return { clientId: 'client-a' };
+    if (query.tokenHash === hashB) return { clientId: 'client-b' };
+    return null;
+  });
+  const client = mock.method(Client, 'findOne', async query => new Client({ id: query.id }));
+  const mocks = [];
+  const resources = [
+    { path: 'budgets', model: Budget, data: { userId: 'spoofed', currency: 'CAD', monthlyLimit: 100, month: 'November', year: 2026 }, update: 'PUT' },
+    { path: 'remittances', model: Remittance, data: { recipient: 'Test', amount: 100, rate: 1, date: '2026-11-01', purpose: 'Family' }, update: 'PATCH' },
+  ];
+
+  try {
+    for (const resource of resources) {
+      const { path, model, data, update } = resource;
+      const records = [
+        new model({ ...data, id: 'a-record', clientId: 'client-a' }),
+        new model({ ...data, id: 'b-record', clientId: 'client-b' }),
+        new model({ ...data, id: 'legacy-record' }),
+      ];
+      const matches = (record, query) => record.clientId === query.clientId && (!query.id || record.id === query.id);
+      mocks.push(mock.method(model, 'find', async query => records.filter(record => matches(record, query))));
+      mocks.push(mock.method(model, 'findOne', async query => records.find(record => matches(record, query)) || null));
+      mocks.push(mock.method(model, 'findOneAndUpdate', async (query, changes) => {
+        const record = records.find(item => matches(item, query));
+        if (!record) return null;
+        Object.assign(record, changes);
+        return record;
+      }));
+      mocks.push(mock.method(model, 'findOneAndDelete', async query => {
+        const index = records.findIndex(record => matches(record, query));
+        return index < 0 ? null : records.splice(index, 1)[0];
+      }));
+      mocks.push(mock.method(model, 'create', async fields => {
+        const record = new model({ ...fields, id: 'new-record' });
+        records.push(record);
+        return record;
+      }));
+      if (path === 'remittances') {
+        mocks.push(mock.method(model, 'exists', async query => records.some(record => matches(record, query))));
+      }
+
+      const request = (suffix, options = {}, token = tokenA) => fetch(`${baseUrl}/api/${path}${suffix}`, {
+        ...options,
+        headers: { Cookie: `client_session=${token}`, 'Content-Type': 'application/json' },
+      });
+
+      for (const [suffix, method] of [['', 'GET'], ['', 'POST'], ['/a-record', 'GET'], ['/a-record', update], ['/a-record', 'DELETE']]) {
+        const response = await fetch(`${baseUrl}/api/${path}${suffix}`, { method });
+        assert.equal(response.status, 401);
+      }
+      let response = await request('', {}, 'c'.repeat(64));
+      assert.equal(response.status, 401);
+      response = await request('');
+      assert.deepEqual((await response.json()).map(item => item.id), ['a-record']);
+      response = await request('', {}, tokenB);
+      assert.deepEqual((await response.json()).map(item => item.id), ['b-record']);
+
+      for (const id of ['b-record', 'legacy-record']) {
+        response = await request(`/${id}`);
+        assert.equal(response.status, 404);
+        response = await request(`/${id}`, { method: update, body: JSON.stringify(data) });
+        assert.equal(response.status, 404);
+        response = await request(`/${id}`, { method: 'DELETE' });
+        assert.equal(response.status, 404);
+      }
+
+      const newData = path === 'budgets' ? { ...data, clientId: 'client-b' } : data;
+      response = await request('', { method: 'POST', body: JSON.stringify(newData) });
+      assert.equal(response.status, 201);
+      assert.equal(records.find(record => record.id === 'new-record').clientId, 'client-a');
+      if (path === 'budgets') assert.equal((await response.json()).userId, 'client-a');
+      if (path === 'remittances') {
+        response = await request('', { method: 'POST', body: JSON.stringify({ ...data, clientId: 'client-b' }) });
+        assert.equal(response.status, 400);
+      }
+
+      response = await request('/a-record', { method: update, body: JSON.stringify(data) });
+      assert.equal(response.status, 200);
+      response = await request('/a-record', { method: 'DELETE' });
+      assert.equal(response.status, 204);
+    }
+  } finally {
+    for (const item of mocks) item.mock.restore();
+    session.mock.restore(); client.mock.restore();
   }
 });
