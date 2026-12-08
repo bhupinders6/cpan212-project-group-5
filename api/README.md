@@ -41,6 +41,7 @@ Check that it is running at [http://localhost:4000/health](http://localhost:4000
 | POST | `/api/budgets` | Create a budget |
 | PUT | `/api/budgets/:id` | Replace/Update a budget |
 | DELETE | `/api/budgets/:id` | Delete a budget |
+| POST | `/api/clients/register` | Register a client |
 
 
 ## Resource Details
@@ -56,6 +57,16 @@ The API fetches live exchange rates with a 5-second timeout and 60-second cachin
 ### Budgets
 
 The API stores budgets in MongoDB and uses Zod to validate the information. Budget records use `userId`, `currency`, `monthlyLimit`, `month`, and `year` fields.
+
+### Clients
+
+Client registrations are stored in MongoDB with a generated ID, name, email, and phone number. Email addresses must be unique.
+
+**Register a client (Expect 201):**
+
+```bash
+curl -i -X POST http://localhost:4000/api/clients/register -H "Content-Type: application/json" -d '{"name":"Sam Lee","email":"sam@example.com","phone":"+1 555 0100"}'
+```
 
 ## Testing
 

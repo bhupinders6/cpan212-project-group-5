@@ -7,6 +7,9 @@ export default function HomePage() {
       <p>
         <Link href="/budgets">Go to Budgets Dashboard</Link>
       </p>
+      <p>
+        <Link href="/clients/register">Register a Client</Link>
+      </p>
     </div>
   );
 }
