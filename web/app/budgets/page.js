@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { clientFetch } from "../components/clientFetch";
 
 
 function getCurrentMonth() {
@@ -32,7 +33,6 @@ function toApiBudget(month, amount, existingBudget) {
   const [year, monthNumber] = month.split("-").map(Number);
 
   return {
-    userId: existingBudget?.userId || "user-1",
     currency: existingBudget?.currency || "CAD",
     monthlyLimit: amount,
     month: new Date(year, monthNumber - 1, 1).toLocaleString("en-US", {
@@ -130,25 +130,6 @@ export default function BudgetsPage() {
   }
 
   useEffect(() => {
-    function loadRemittances() {
-      try {
-        const savedData = localStorage.getItem("remittances");
-
-        if (savedData) {
-          const data = JSON.parse(savedData);
-
-          if (Array.isArray(data)) {
-            setRemittances(data);
-          }
-        }
-
-      } catch (err) {
-        setError("Could not load remittances from browser storage.");
-      }
-    }
-
-    loadRemittances();
-
     const params = new URLSearchParams();
     if (currencyParam && currencyParam !== "ALL") {
       params.set("currency", currencyParam);
@@ -161,38 +142,27 @@ export default function BudgetsPage() {
     }
     params.set("page", String(pageParam));
     params.set("limit", String(limit));
-    fetch(`/api/budgets?${params.toString()}`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Failed to load budgets");
-        }
-
-        return res.json();
+    Promise.all([
+      clientFetch(`/api/budgets?${params.toString()}`, { cache: "no-store" }, router),
+      clientFetch("/api/remittances", { cache: "no-store" }, router),
+    ])
+      .then(([budgetResponse, remittanceResponse]) => {
+        if (!budgetResponse.ok || !remittanceResponse.ok) throw new Error("Failed to load records");
+        return Promise.all([budgetResponse.json(), remittanceResponse.json()]);
       })
-      .then((data) => {
-        if (!Array.isArray(data)) {
-          throw new Error("Invalid budget data");
+      .then(([budgetData, remittanceData]) => {
+        if (!Array.isArray(budgetData) || !Array.isArray(remittanceData)) {
+          throw new Error("Invalid record data");
         }
 
-        setBudgets(data.map(normalizeBudget));
+        setBudgets(budgetData.map(normalizeBudget));
+        setRemittances(remittanceData);
         setError("");
       })
       .catch((err) => {
-        setError("Could not load budgets: " + err.message);
+        setError("Could not load records: " + err.message);
       });
-
-    function updateData(event) {
-      if (!event.key || event.key === "remittances") {
-        loadRemittances();
-      }
-    }
-
-    window.addEventListener("storage", updateData);
-
-    return () => {
-      window.removeEventListener("storage", updateData);
-    };
-  }, []);
+  }, [currencyParam, monthParam, pageParam, sortParam, router]);
 
   // to find the current month's budget
   const currentBudget = budgets.find(
@@ -278,9 +248,7 @@ export default function BudgetsPage() {
     for (let i = 0; i < budgets.length; i++) {
       if (
         budgets[i].month === month &&
-        budgets[i].id !== editingId &&
-        (budgets[i].userId || "user-1") ===
-          (existingBudget?.userId || "user-1")
+        budgets[i].id !== editingId
       ) {
         setDialogError("A budget already exists for this month.");
         setSaving(false);
@@ -289,13 +257,14 @@ export default function BudgetsPage() {
     }
 
     try {
-      const response = await fetch(
+      const response = await clientFetch(
         editingId ? `/api/budgets/${editingId}` : "/api/budgets",
         {
           method: editingId ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(toApiBudget(month, amount, existingBudget))
-        }
+        },
+        router
       );
 
       if (!response.ok) {
@@ -336,9 +305,9 @@ export default function BudgetsPage() {
     }
 
     try {
-      const response = await fetch(`/api/budgets/${budget.id}`, {
+      const response = await clientFetch(`/api/budgets/${budget.id}`, {
         method: "DELETE"
-      });
+      }, router);
 
       if (!response.ok) {
         const result = await response.json();
@@ -505,7 +474,7 @@ export default function BudgetsPage() {
           </span>
         </div>
 
-        {orderedBudgets.length === 0 ? (
+        {budgets.length === 0 ? (
 
           <div className="empty-state">
             <span className="empty-icon">$</span>
@@ -622,7 +591,7 @@ export default function BudgetsPage() {
       </section>
 
       <p className="page-note">
-        Budgets are saved on the server. Remittances are saved in your browser.
+        Budgets and remittances are saved on the server.
       </p>
 
       {/* Add and edit budget popup */}

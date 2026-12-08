@@ -3,11 +3,11 @@
     import { useState } from 'react';
     import { useRouter } from 'next/navigation';
     import Link from 'next/link';
+    import { clientFetch } from '../../components/clientFetch';
 
     export default function NewBudgetPage() {
       const router = useRouter();
 
-      const [userId, setUserId] = useState('user-1');
       const [currency, setCurrency] = useState('CAD');
       const [monthlyLimit, setMonthlyLimit] = useState('');
       const [month, setMonth] = useState('');
@@ -23,7 +23,6 @@
         setLoading(true);
 
         const budget = {
-          userId: userId,
           currency: currency,
           monthlyLimit: Number(monthlyLimit),
           month: month,
@@ -31,13 +30,13 @@
         };
 
         try {
-          const response = await fetch('/api/budgets', {
+          const response = await clientFetch('/api/budgets', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json'
             },
             body: JSON.stringify(budget)
-          });
+          }, router);
 
           if (response.ok) {
             router.push('/budgets');
@@ -65,16 +64,6 @@
           {error && <p style={{ color: 'red' }}>{error}</p>}
 
           <form onSubmit={handleSubmit}>
-
-            <div>
-              <label>User ID:</label>
-              <input
-                type="text"
-                value={userId}
-                onChange={(e) => setUserId(e.target.value)}
-                required
-              />
-            </div>
 
             <div>
               <label>Currency:</label>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { clientFetch } from "../../components/clientFetch";
 
 export default function CreateRemittancePage() {
   const router = useRouter();
@@ -30,11 +31,11 @@ export default function CreateRemittancePage() {
     };
 
     try {
-      const res = await fetch("/api/remittances", {
+      const res = await clientFetch("/api/remittances", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
-      });
+      }, router);
 
       if (res.status === 400) {
         const errorData = await res.json();
