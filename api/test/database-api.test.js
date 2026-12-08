@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import app from '../src/app.js';
 import Budget from '../src/models/budgetDocument.js';
 import Client from '../src/models/client.js';
+import ClientSession from '../src/models/clientSession.js';
 import Remittance from '../src/models/remittance.js';
 
 let server;
@@ -76,17 +77,18 @@ test('budget writes use validated fields and database failures surface', async (
   }
 });
 
-test('client registration validates and stores name, email, and phone', async () => {
-  const data = { name: 'Sam Lee', email: 'sam@example.com', phone: '+1 555 0100' };
-  const document = new Client({ id: 'client-id', ...data });
-  const create = mock.method(Client, 'create', async () => document);
+test('client registration hashes passwords and validates client details', async () => {
+  const data = { name: 'Sam Lee', email: 'sam@example.com', phone: '+1 555 0100', password: 'strong-password' };
+  const create = mock.method(Client, 'create', async fields => new Client({ id: 'client-id', ...fields }));
   try {
     let response = await fetch(`${baseUrl}/api/clients/register`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
     });
     assert.equal(response.status, 201);
-    assert.deepEqual(await response.json(), { id: 'client-id', ...data });
-    assert.deepEqual(create.mock.calls[0].arguments[0], data);
+    assert.deepEqual(await response.json(), { id: 'client-id', name: data.name, email: data.email, phone: data.phone });
+    const stored = create.mock.calls[0].arguments[0];
+    assert.equal(stored.password, undefined);
+    assert.match(stored.passwordHash, /^[0-9a-f]{32}:[0-9a-f]{128}$/);
 
     response = await fetch(`${baseUrl}/api/clients/register`, {
       method: 'POST',
@@ -94,7 +96,14 @@ test('client registration validates and stores name, email, and phone', async ()
       body: JSON.stringify({ ...data, email: 'not-an-email' }),
     });
     assert.equal(response.status, 400);
-    assert.deepEqual(create.mock.calls.map(call => call.arguments[0]), [data]);
+    assert.equal(create.mock.callCount(), 1);
+
+    response = await fetch(`${baseUrl}/api/clients/register`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...data, password: 'short' }),
+    });
+    assert.equal(response.status, 400);
+    assert.equal(create.mock.callCount(), 1);
 
     create.mock.mockImplementationOnce(async () => {
       const error = new Error('Duplicate email');
@@ -108,5 +117,66 @@ test('client registration validates and stores name, email, and phone', async ()
     assert.equal(response.status, 409);
   } finally {
     create.mock.restore();
+  }
+});
+
+test('login verifies credentials and creates an expiring session', async () => {
+  let client;
+  let session;
+  const createClient = mock.method(Client, 'create', async fields => {
+    client = new Client({ id: 'client-id', ...fields });
+    return client;
+  });
+  const findClient = mock.method(Client, 'findOne', query => {
+    if (query.email !== undefined) {
+      return { select: async () => query.email === client.email ? client : null };
+    }
+    return Promise.resolve(query.id === client.id ? client : null);
+  });
+  const createSession = mock.method(ClientSession, 'create', async fields => { session = fields; });
+  const findSession = mock.method(ClientSession, 'findOne', async query => (
+    session && query.tokenHash === session.tokenHash && session.expiresAt > query.expiresAt.$gt ? session : null
+  ));
+  const post = (path, body) => fetch(`${baseUrl}/api/clients/${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  try {
+    let response = await post('register', {
+      name: 'Sam Lee', email: 'sam@example.com', phone: '+1 555 0100', password: 'strong-password',
+    });
+    assert.equal(response.status, 201);
+
+    response = await post('login', { email: 'SAM@example.com', password: 'strong-password' });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      id: 'client-id', name: 'Sam Lee', email: 'sam@example.com', phone: '+1 555 0100',
+    });
+    const cookie = response.headers.get('set-cookie');
+    assert.match(cookie, /HttpOnly/i);
+    assert.match(cookie, /SameSite=Lax/i);
+    const token = /client_session=([0-9a-f]{64})/.exec(cookie)[1];
+    assert.notEqual(session.tokenHash, token);
+    assert.equal(session.clientId, 'client-id');
+
+    response = await fetch(`${baseUrl}/api/clients/me`, { headers: { Cookie: `client_session=${token}` } });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).id, 'client-id');
+
+    session.expiresAt = new Date(0);
+    response = await fetch(`${baseUrl}/api/clients/me`, { headers: { Cookie: `client_session=${token}` } });
+    assert.equal(response.status, 401);
+    response = await fetch(`${baseUrl}/api/clients/me`);
+    assert.equal(response.status, 401);
+
+    response = await post('login', { email: 'sam@example.com', password: 'wrong-password' });
+    assert.equal(response.status, 401);
+    response = await post('login', { email: 'missing@example.com', password: 'strong-password' });
+    assert.equal(response.status, 401);
+    client.passwordHash = undefined;
+    response = await post('login', { email: 'sam@example.com', password: 'strong-password' });
+    assert.equal(response.status, 401);
+    assert.equal(createSession.mock.callCount(), 1);
+  } finally {
+    createClient.mock.restore(); findClient.mock.restore(); createSession.mock.restore(); findSession.mock.restore();
   }
 });
