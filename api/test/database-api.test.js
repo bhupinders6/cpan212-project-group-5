@@ -1,5 +1,6 @@
 import { after, before, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import app from '../src/app.js';
 import Budget from '../src/models/budgetDocument.js';
 import Client from '../src/models/client.js';
@@ -127,6 +128,7 @@ test('login verifies credentials and creates an expiring session', async () => {
     client = new Client({ id: 'client-id', ...fields });
     return client;
   });
+
   const findClient = mock.method(Client, 'findOne', query => {
     if (query.email !== undefined) {
       return { select: async () => query.email === client.email ? client : null };
@@ -178,5 +180,43 @@ test('login verifies credentials and creates an expiring session', async () => {
     assert.equal(createSession.mock.callCount(), 1);
   } finally {
     createClient.mock.restore(); findClient.mock.restore(); createSession.mock.restore(); findSession.mock.restore();
+  }
+});
+
+test('logout removes the current session and clears the cookie', async () => {
+  const token = 'a'.repeat(64);
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  let session = { tokenHash, clientId: 'client-id', expiresAt: new Date(Date.now() + 60000) };
+  const remove = mock.method(ClientSession, 'deleteOne', async query => {
+    if (session && query.tokenHash === session.tokenHash) session = null;
+  });
+  const findSession = mock.method(ClientSession, 'findOne', async query => (
+    session && query.tokenHash === session.tokenHash ? session : null
+  ));
+  const cookie = `other=value; client_session=${token}`;
+  try {
+    let response = await fetch(`${baseUrl}/api/clients/logout`, {
+      method: 'POST', headers: { Cookie: cookie },
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(remove.mock.calls[0].arguments[0], { tokenHash });
+    assert.match(response.headers.get('set-cookie'), /client_session=;/);
+    assert.match(response.headers.get('set-cookie'), /Expires=Thu, 01 Jan 1970/i);
+
+    response = await fetch(`${baseUrl}/api/clients/me`, { headers: { Cookie: cookie } });
+    assert.equal(response.status, 401);
+
+    response = await fetch(`${baseUrl}/api/clients/logout`, { method: 'POST' });
+    assert.equal(response.status, 200);
+    assert.equal(remove.mock.callCount(), 1);
+
+    remove.mock.mockImplementationOnce(async () => { throw new Error('Database unavailable'); });
+    response = await fetch(`${baseUrl}/api/clients/logout`, {
+      method: 'POST', headers: { Cookie: cookie },
+    });
+    assert.equal(response.status, 500);
+    assert.equal(response.headers.get('set-cookie'), null);
+  } finally {
+    remove.mock.restore(); findSession.mock.restore();
   }
 });
