@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import { clientFetch } from "../components/clientFetch";
 
 export default function RemittancesPage() {
   const router = useRouter();
@@ -22,7 +23,7 @@ export default function RemittancesPage() {
     async function fetchData() {
       setIsLoading(true);
       try {
-        const res = await fetch("/api/remittances", { cache: "no-store" });
+        const res = await clientFetch("/api/remittances", { cache: "no-store" }, router);
         if (!res.ok) throw new Error("Failed to fetch");
         const data = await res.json();
         setRemittances(data);
@@ -33,7 +34,7 @@ export default function RemittancesPage() {
       }
     }
     fetchData();
-  }, []);
+  }, [router]);
 
   // 1. Filter
   const filtered = remittances.filter((r) =>

@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { clientFetch } from "../../components/clientFetch";
 
-const BUDGETS_KEY = "budgets";
-const REMITTANCES_KEY = "remittances";
-const RECORDS_EVENT = "budgets-records-updated";
-const SERVER_SNAPSHOT = "loading";
 const currency = new Intl.NumberFormat("en-CA", {
   style: "currency",
   currency: "CAD",
@@ -16,69 +14,49 @@ const monthFormat = new Intl.DateTimeFormat("en-CA", {
   year: "numeric",
 });
 
-function subscribe(callback) {
-  const handleStorage = (event) => {
-    if (!event.key || event.key === BUDGETS_KEY || event.key === REMITTANCES_KEY) {
-      callback();
-    }
-  };
-  window.addEventListener("storage", handleStorage);
-  window.addEventListener(RECORDS_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", handleStorage);
-    window.removeEventListener(RECORDS_EVENT, callback);
-  };
-}
-
-function getSnapshot() {
-  try {
-    return JSON.stringify([
-      localStorage.getItem(BUDGETS_KEY) ?? "[]",
-      localStorage.getItem(REMITTANCES_KEY) ?? "[]",
-    ]);
-  } catch (error) {
-    return JSON.stringify({ error: error.message });
-  }
-}
-
 function formatMonth(month) {
   return monthFormat.format(new Date(`${month}-01T00:00:00`));
 }
 
 export default function BudgetDetail({ id }) {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT);
-  const records = useMemo(() => {
-    if (snapshot === SERVER_SNAPSHOT) {
-      return { loading: true, budgets: [], remittances: [], error: "" };
-    }
+  const router = useRouter();
+  const [records, setRecords] = useState({ loading: true, budget: null, remittances: [], error: "" });
 
-    try {
-      const parsed = JSON.parse(snapshot);
-      if (!Array.isArray(parsed)) throw new Error(parsed.error);
-      const budgets = JSON.parse(parsed[0]);
-      const remittances = JSON.parse(parsed[1]);
-      if (!Array.isArray(budgets) || !Array.isArray(remittances)) {
-        throw new Error("Saved budgets and remittances must be lists.");
+  useEffect(() => {
+    let active = true;
+    async function loadRecords() {
+      try {
+        const [budgetResponse, remittanceResponse] = await Promise.all([
+          clientFetch(`/api/budgets/${id}`, { cache: "no-store" }, router),
+          clientFetch("/api/remittances", { cache: "no-store" }, router),
+        ]);
+        if (budgetResponse.status === 404) {
+          if (active) setRecords({ loading: false, budget: null, remittances: [], error: "" });
+          return;
+        }
+        if (!budgetResponse.ok || !remittanceResponse.ok) throw new Error("Could not load budget details.");
+        const budgetData = await budgetResponse.json();
+        const remittances = await remittanceResponse.json();
+        const monthNumber = new Date(`${budgetData.month} 1, ${budgetData.year}`).getMonth() + 1;
+        if (!monthNumber || !Array.isArray(remittances)) throw new Error("Invalid budget details.");
+        const budget = {
+          ...budgetData,
+          amount: budgetData.monthlyLimit,
+          month: `${budgetData.year}-${String(monthNumber).padStart(2, "0")}`,
+        };
+        if (active) setRecords({ loading: false, budget, remittances, error: "" });
+      } catch (error) {
+        if (active) setRecords({ loading: false, budget: null, remittances: [], error: error.message });
       }
-      return { loading: false, budgets, remittances, error: "" };
-    } catch (error) {
-      return {
-        loading: false,
-        budgets: [],
-        remittances: [],
-        error: `Could not load saved budget data: ${error.message}`,
-      };
     }
-  }, [snapshot]);
+    loadRecords();
+    return () => { active = false; };
+  }, [id, router]);
 
-  const budget = records.budgets.find((item) => item.id === id);
-  const monthlyRemittances = useMemo(
-    () =>
-      budget
-        ? records.remittances.filter((item) => item.date?.startsWith(budget.month))
-        : [],
-    [budget, records.remittances],
-  );
+  const budget = records.budget;
+  const monthlyRemittances = budget
+    ? records.remittances.filter((item) => item.date?.startsWith(budget.month))
+    : [];
   const spent = monthlyRemittances.reduce((total, item) => {
     const amount = Number(item.amount);
     return Number.isFinite(amount) ? total + amount : total;
@@ -112,7 +90,7 @@ export default function BudgetDetail({ id }) {
           <div>
             <p className="eyebrow">PERSONAL FINANCE</p>
             <h1>Budget not found</h1>
-            <p className="subtitle">This budget may have been deleted or is not saved in this browser.</p>
+            <p className="subtitle">This budget may have been deleted or is not available to you.</p>
           </div>
           <Link className="button" href="/budgets">Back to budgets</Link>
         </header>
@@ -169,7 +147,7 @@ export default function BudgetDetail({ id }) {
           <span style={{ width: `${Math.min(Math.max(percent, 0), 100)}%` }} />
         </div>
         <p className="progress-label">{percent}% used</p>
-        <p className="page-note">Budgets and remittances are stored in this browser only.</p>
+        <p className="page-note">Budgets and remittances are stored on the server.</p>
       </section>
     </main>
   );
