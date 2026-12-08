@@ -29,12 +29,12 @@ function validateBody(schema, req, res) {
 }
 
 // Exported Controllers
-export const listRemittances = async (_req, res) => {
-  res.json(await Remittance.find());
+export const listRemittances = async (req, res) => {
+  res.json(await Remittance.find({ clientId: req.client.id }));
 };
 
 export const getRemittance = async (req, res) => {
-  const remittance = await Remittance.findOne({ id: req.params.id });
+  const remittance = await Remittance.findOne({ id: req.params.id, clientId: req.client.id });
   if (!remittance) {
     return res.status(404).json({ error: "Remittance not found." });
   }
@@ -45,12 +45,12 @@ export const createRemittance = async (req, res) => {
   const data = validateBody(remittanceSchema, req, res);
   if (!data) return;
 
-  const newRemittance = await Remittance.create(data);
+  const newRemittance = await Remittance.create({ ...data, clientId: req.client.id });
   res.status(201).json(newRemittance);
 };
 
 export const updateRemittance = async (req, res) => {
-  const existing = await Remittance.exists({ id: req.params.id });
+  const existing = await Remittance.exists({ id: req.params.id, clientId: req.client.id });
   if (!existing) {
     return res.status(404).json({ error: "Remittance not found." });
   }
@@ -59,7 +59,7 @@ export const updateRemittance = async (req, res) => {
   if (!data) return;
 
   const remittance = await Remittance.findOneAndUpdate(
-    { id: req.params.id }, data, { returnDocument: 'after', runValidators: true }
+    { id: req.params.id, clientId: req.client.id }, data, { returnDocument: 'after', runValidators: true }
   );
   if (!remittance) {
     return res.status(404).json({ error: "Remittance not found." });
@@ -68,7 +68,7 @@ export const updateRemittance = async (req, res) => {
 };
 
 export const deleteRemittance = async (req, res) => {
-  const remittance = await Remittance.findOneAndDelete({ id: req.params.id });
+  const remittance = await Remittance.findOneAndDelete({ id: req.params.id, clientId: req.client.id });
   if (!remittance) {
     return res.status(404).json({ error: "Remittance not found." });
   }
