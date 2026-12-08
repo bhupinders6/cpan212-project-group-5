@@ -2,6 +2,7 @@ import { after, before, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/app.js';
 import Budget from '../src/models/budgetDocument.js';
+import Client from '../src/models/client.js';
 import Remittance from '../src/models/remittance.js';
 
 let server;
@@ -72,5 +73,40 @@ test('budget writes use validated fields and database failures surface', async (
     assert.equal((await response.json()).error.message, 'Database unavailable');
   } finally {
     create.mock.restore(); list.mock.restore();
+  }
+});
+
+test('client registration validates and stores name, email, and phone', async () => {
+  const data = { name: 'Sam Lee', email: 'sam@example.com', phone: '+1 555 0100' };
+  const document = new Client({ id: 'client-id', ...data });
+  const create = mock.method(Client, 'create', async () => document);
+  try {
+    let response = await fetch(`${baseUrl}/api/clients/register`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+    });
+    assert.equal(response.status, 201);
+    assert.deepEqual(await response.json(), { id: 'client-id', ...data });
+    assert.deepEqual(create.mock.calls[0].arguments[0], data);
+
+    response = await fetch(`${baseUrl}/api/clients/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...data, email: 'not-an-email' }),
+    });
+    assert.equal(response.status, 400);
+    assert.deepEqual(create.mock.calls.map(call => call.arguments[0]), [data]);
+
+    create.mock.mockImplementationOnce(async () => {
+      const error = new Error('Duplicate email');
+      error.code = 11000;
+      error.keyPattern = { email: 1 };
+      throw error;
+    });
+    response = await fetch(`${baseUrl}/api/clients/register`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+    });
+    assert.equal(response.status, 409);
+  } finally {
+    create.mock.restore();
   }
 });
