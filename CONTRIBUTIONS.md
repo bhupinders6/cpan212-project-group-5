@@ -25,8 +25,7 @@
 * **Sitakant Sarangi:** Installed MongoDB and added remittances.js and database-api.test.js. Updated validate.js and README file.
 
 * **Amrit Tiwana (M4):** Upgraded Remittances list page with URL-synced filtering, sorting, and pagination. Fixed Create form to properly display backend Zod 400 validation errors.
-* **Bhupinder Singh:** Updated `api/src/controllers/budgets.js` to filter by currency and month, sort safely, and paginate budget results. Also, updated `web/app/budgets/page.js` so filters, sorting, and pages stay in the URL, and showed field error messages in the budget form.
-
+* **Bhupinder Singh:** Updated `web/app/budgets/page.js`, `web/app/budgets/new/page.js`, and `web/app/budgets/[id]/edit/page.js` so filters, sorting, and pagination stay synced in the URL, and displayed backend 400 field-level validation errors on the budget forms.
 
 ## M5
 * **Sitakant Sarangi:** Worked on Client Registration, Login and Logout, Protected Routes and Ownership.
