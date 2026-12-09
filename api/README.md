@@ -18,7 +18,7 @@ The default database is `mongodb://127.0.0.1:27017/remittance_tracker`. To use a
 set "MONGODB_URI=your-mongodb-connection-string"
 ```
 
-You can also set `PORT`. The API does not automatically load `.env` files; see `.env.example` for supported settings. Keep database credentials private.
+You can also set `PORT` and `NODE_ENV`. The API does not automatically load `.env` files; see `.env.example` (`NODE_ENV`, `PORT`, `MONGODB_URI`, `API_URL`) and `web/.env.example` (`NEXT_PUBLIC_API_URL`) for supported variables. Keep real database credentials private and never commit `.env` files.
 
 Optional: run `npm run seed` to add sample records without overwriting existing ones. Sample records have no client owner and are hidden from protected routes. Old in-memory or browser records are not imported.
 
@@ -28,7 +28,7 @@ Optional: run `npm run seed` to add sample records without overwriting existing 
 - Log in to receive a seven-day session cookie. Log out to end the session.
 - Budgets and remittances require login and are only available to their owner. The API assigns the owner automatically.
 - Older records without an owner stay in MongoDB but remain hidden. Clients registered without a password cannot log in until password setup is added.
-- Production requires HTTPS. Login has no rate limiting yet; do not expose it publicly until brute-force protection is added.
+- Production requires HTTPS. Security headers (`helmet`) and rate limiting on `/api/clients` (`429` after repeated requests) are enabled.
 
 ## Endpoints
 
@@ -63,16 +63,21 @@ node --test test\database-api.test.js
 To try the API with curl in a Bash terminal:
 
 ```bash
-# Register, then log in and save the session cookie
-curl -X POST http://localhost:4000/api/clients/register -H "Content-Type: application/json" -d '{"name":"Sam Lee","email":"sam@example.com","phone":"+1 647 0100","password":"example-password"}'
-curl -c cookies.txt -X POST http://localhost:4000/api/clients/login -H "Content-Type: application/json" -d '{"email":"sam@example.com","password":"example-password"}'
+# Unauthenticated requests return 401
+curl -i http://localhost:4000/api/budgets
 
-# Use the cookie for protected endpoints
-curl -b cookies.txt http://localhost:4000/api/budgets
-curl -b cookies.txt http://localhost:4000/api/remittances
+# Register a client and log in (saves session cookie to jar.txt)
+curl -i -X POST http://localhost:4000/api/clients/register -H "Content-Type: application/json" -d '{"name":"Sam Lee","email":"sam@example.com","phone":"+1 647 0100","password":"example-password"}'
+curl -i -c jar.txt -X POST http://localhost:4000/api/clients/login -H "Content-Type: application/json" -d '{"email":"sam@example.com","password":"example-password"}'
 
-# Log out
-curl -b cookies.txt -c cookies.txt -X POST http://localhost:4000/api/clients/logout
-```
+# Check logged-in client and protected routes with the saved cookie
+curl -i -b jar.txt http://localhost:4000/api/clients/me
+curl -i -b jar.txt http://localhost:4000/api/budgets
+curl -i -b jar.txt http://localhost:4000/api/remittances
 
-Requests to protected endpoints without a valid session return `401`.
+# Trying to access another client's record ID while logged in returns 403
+curl -i -b jar.txt http://localhost:4000/api/budgets/<OTHER_CLIENT_BUDGET_ID>
+
+# Log out and delete the local cookie jar file
+curl -i -b jar.txt -c jar.txt -X POST http://localhost:4000/api/clients/logout
+rm -f jar.txt

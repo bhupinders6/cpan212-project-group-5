@@ -30,3 +30,4 @@
 
 ## M5
 * **Sitakant Sarangi:** Worked on Client Registration, Login and Logout, Protected Routes and Ownership.
+* **Bhupinder Singh:** Added `helmet` and rate limiting in `api/src/app.js`, updated `api/.env.example` and `web/.env.example`, and updated `api/README.md` with env details, rate-limit notes, and `jar.txt` `curl` steps.
