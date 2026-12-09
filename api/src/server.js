@@ -3,6 +3,11 @@ import { connectDatabase } from './db.js';
 
 const port = process.env.PORT || 4000;
 
+if (!process.env.SESSION_SECRET) {
+  console.error('FATAL: SESSION_SECRET is missing. Set it in your .env file before starting the server.');
+  process.exit(1);
+}
+
 try {
   await connectDatabase();
   app.listen(port, () => {

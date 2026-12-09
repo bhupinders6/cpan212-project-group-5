@@ -50,28 +50,34 @@ export const createRemittance = async (req, res) => {
 };
 
 export const updateRemittance = async (req, res) => {
-  const existing = await Remittance.exists({ id: req.params.id, clientId: req.client.id });
+  const existing = await Remittance.findOne({ id: req.params.id });
   if (!existing) {
     return res.status(404).json({ error: "Remittance not found." });
+  }
+
+  if (existing.clientId !== req.client.id) {
+    return res.status(403).json({ error: "You do not own this remittance." });
   }
 
   const data = validateBody(remittancePatchSchema, req, res);
   if (!data) return;
 
   const remittance = await Remittance.findOneAndUpdate(
-    { id: req.params.id, clientId: req.client.id }, data, { returnDocument: 'after', runValidators: true }
+    { id: req.params.id }, data, { returnDocument: 'after', runValidators: true }
   );
-  if (!remittance) {
-    return res.status(404).json({ error: "Remittance not found." });
-  }
   res.json(remittance);
 };
 
 export const deleteRemittance = async (req, res) => {
-  const remittance = await Remittance.findOneAndDelete({ id: req.params.id, clientId: req.client.id });
-  if (!remittance) {
+  const existing = await Remittance.findOne({ id: req.params.id });
+  if (!existing) {
     return res.status(404).json({ error: "Remittance not found." });
   }
 
+  if (existing.clientId !== req.client.id) {
+    return res.status(403).json({ error: "You do not own this remittance." });
+  }
+
+  await Remittance.deleteOne({ id: req.params.id });
   res.status(204).end();
 };

@@ -29,6 +29,7 @@ app.get('/health', (_req, res) => {
 app.use('/api/remittances', requireClient, remittanceRouter);
 app.use('/api/budgets', requireClient, budgetRouter);
 app.use('/api/clients', authLimiter, clientRouter);
+app.use('/api/auth', authLimiter, clientRouter);
 app.use('/api', externalRouter);
 
 app.use(notFoundHandler);

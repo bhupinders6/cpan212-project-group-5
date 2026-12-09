@@ -11,7 +11,7 @@ const clientSchema = z.object({
   name: z.string().trim().min(1, 'Name must not be empty.'),
   email: z.string().trim().email('Enter a valid email address.'),
   phone: z.string().trim().min(1, 'Phone must not be empty.'),
-  password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(72, 'Password must be at most 72 bytes.'),
 }).strict();
 
 const loginSchema = z.object({

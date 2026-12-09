@@ -12,6 +12,7 @@ export default function RemittancesPage() {
   const [remittances, setRemittances] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [currentUser, setCurrentUser] = useState(null);
 
   // Read URL params or use defaults
   const search = searchParams.get("search") || "";
@@ -27,6 +28,8 @@ export default function RemittancesPage() {
         if (!res.ok) throw new Error("Failed to fetch");
         const data = await res.json();
         setRemittances(data);
+        const meRes = await clientFetch("/api/clients/me", { cache: "no-store" }, router);
+        if (meRes.ok) setCurrentUser(await meRes.json());
       } catch (err) {
         setError("Could not load remittances.");
       } finally {
@@ -66,6 +69,16 @@ export default function RemittancesPage() {
     }
     if (key !== "page") params.set("page", "1"); // Reset to page 1 on filter/sort change
     router.push(`/remittances?${params.toString()}`);
+  }
+
+  async function handleDelete(id) {
+    if (!window.confirm("Delete this remittance?")) return;
+    const res = await clientFetch(`/api/remittances/${id}`, { method: "DELETE" }, router);
+    if (res.ok) {
+      setRemittances(prev => prev.filter(r => r.id !== id));
+    } else {
+      setError("Could not delete remittance.");
+    }
   }
 
   if (isLoading) return <main className="page-shell"><p>Loading remittances...</p></main>;
@@ -138,6 +151,21 @@ export default function RemittancesPage() {
                       <Link href={`/remittances/${remittance.id}`} className="button button-small">
                         View
                       </Link>
+                      {currentUser && remittance.clientId === currentUser.id && (
+                        <>
+                          <Link href={`/remittances/${remittance.id}/edit`} className="button button-small" style={{ marginLeft: "0.5rem" }}>
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(remittance.id)}
+                            className="button button-small"
+                            style={{ marginLeft: "0.5rem" }}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
