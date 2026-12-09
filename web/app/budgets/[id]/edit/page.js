@@ -5,6 +5,19 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { clientFetch } from '../../../components/clientFetch';
 
+function extractFieldErrors(result) {
+  const errors = {};
+  if (!Array.isArray(result?.details)) return errors;
+
+  for (const item of result.details) {
+    const key = Array.isArray(item.path) ? item.path.join('.') : item.field;
+    if (key && !errors[key]) {
+      errors[key] = item.message;
+    }
+  }
+  return errors;
+}
+
 export default function EditBudgetPage() {
   const router = useRouter();
   const params = useParams();
@@ -16,6 +29,7 @@ export default function EditBudgetPage() {
   const [year, setYear] = useState('');
 
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
   // to get the budget details
@@ -44,6 +58,7 @@ export default function EditBudgetPage() {
 
     setLoading(true);
     setError('');
+    setFieldErrors({});
 
     const budget = {
       currency: currency,
@@ -66,6 +81,7 @@ export default function EditBudgetPage() {
         router.refresh();
       } else {
         const data = await response.json();
+        setFieldErrors(extractFieldErrors(data));
         setError(data.message || 'Update failed');
         setLoading(false);
       }
@@ -96,6 +112,7 @@ export default function EditBudgetPage() {
             onChange={(e) => setCurrency(e.target.value)}
             required
           />
+          {fieldErrors.currency && <p style={{ color: 'red' }}>{fieldErrors.currency}</p>}
         </div>
 
         <div>
@@ -106,6 +123,7 @@ export default function EditBudgetPage() {
             onChange={(e) => setMonthlyLimit(e.target.value)}
             required
           />
+          {fieldErrors.monthlyLimit && <p style={{ color: 'red' }}>{fieldErrors.monthlyLimit}</p>}
         </div>
 
         <div>
@@ -116,6 +134,7 @@ export default function EditBudgetPage() {
             onChange={(e) => setMonth(e.target.value)}
             required
           />
+          {fieldErrors.month && <p style={{ color: 'red' }}>{fieldErrors.month}</p>}
         </div>
 
         <div>
@@ -126,6 +145,7 @@ export default function EditBudgetPage() {
             onChange={(e) => setYear(e.target.value)}
             required
           />
+          {fieldErrors.year && <p style={{ color: 'red' }}>{fieldErrors.year}</p>}
         </div>
 
         <button type="submit" disabled={loading}>

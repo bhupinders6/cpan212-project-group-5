@@ -155,8 +155,11 @@ export default function BudgetsPage() {
           throw new Error("Invalid record data");
         }
 
-        setBudgets(budgetData.map(normalizeBudget));
+        const normalized = budgetData.map(normalizeBudget);
+        setBudgets(normalized);
         setRemittances(remittanceData);
+        setTotalCount(normalized.length);
+        setTotalPages(Math.max(1, Math.ceil(normalized.length / limit)));
         setError("");
       })
       .catch((err) => {
@@ -660,6 +663,12 @@ export default function BudgetsPage() {
 
           </div>
 
+          {(fieldErrors.monthlyLimit || fieldErrors.currency) && (
+            <p className="notice" role="alert">
+              {fieldErrors.monthlyLimit || fieldErrors.currency}
+            </p>
+          )}
+          
           <p className="dialog-help">
             Your remittance spending will be calculated automatically.
           </p>
