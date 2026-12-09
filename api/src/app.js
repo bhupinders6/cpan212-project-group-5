@@ -1,3 +1,5 @@
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import express from 'express';
 import remittanceRouter from './routes/remittances.js';
 import externalRouter from './routes/external.js';
@@ -8,8 +10,17 @@ import { notFoundHandler, errorHandler } from './middleware/errors.js';
 
 
 const app = express();
-
+app.use(helmet());
 app.use(express.json());
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 100, // Limit each IP to 100 requests per windowMs
+  standardHeaders: 'draft-8',
+  legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+  message: 'Too many requests from this IP, please try again later.',
+});
+
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
@@ -17,7 +28,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/api/remittances', requireClient, remittanceRouter);
 app.use('/api/budgets', requireClient, budgetRouter);
-app.use('/api/clients', clientRouter);
+app.use('/api/clients', authLimiter, clientRouter);
 app.use('/api', externalRouter);
 
 app.use(notFoundHandler);
