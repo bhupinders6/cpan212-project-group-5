@@ -20,6 +20,8 @@ set "MONGODB_URI=your-mongodb-connection-string"
 
 You can also set `PORT` and `NODE_ENV`. The API does not automatically load `.env` files; see `.env.example` (`NODE_ENV`, `PORT`, `MONGODB_URI`, `API_URL`) and `web/.env.example` (`NEXT_PUBLIC_API_URL`) for supported variables. Keep real database credentials private and never commit `.env` files.
 
+On Render, use Node 24 and set `NODE_ENV=production`, `MONGODB_URI`, and `SESSION_SECRET` in the service environment. Production trusts one reverse-proxy hop and sets secure session cookies, so serve the app over HTTPS.
+
 Optional: run `npm run seed` to add sample records without overwriting existing ones. Sample records have no client owner and are hidden from protected routes. Old in-memory or browser records are not imported.
 
 ## Login and protection

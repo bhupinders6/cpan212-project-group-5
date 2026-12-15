@@ -167,6 +167,8 @@ test('login verifies credentials and creates an expiring session', async () => {
     const cookie = response.headers.get('set-cookie');
     assert.match(cookie, /HttpOnly/i);
     assert.match(cookie, /SameSite=Lax/i);
+    if (process.env.NODE_ENV === 'production') assert.match(cookie, /;\s*Secure(?:;|$)/i);
+    else assert.doesNotMatch(cookie, /;\s*Secure(?:;|$)/i);
     const token = /client_session=([0-9a-f]{64})/.exec(cookie)[1];
     assert.notEqual(session.tokenHash, token);
     assert.equal(session.clientId, 'client-id');
@@ -213,6 +215,8 @@ test('logout removes the current session and clears the cookie', async () => {
     assert.deepEqual(remove.mock.calls[0].arguments[0], { tokenHash });
     assert.match(response.headers.get('set-cookie'), /client_session=;/);
     assert.match(response.headers.get('set-cookie'), /Expires=Thu, 01 Jan 1970/i);
+    if (process.env.NODE_ENV === 'production') assert.match(response.headers.get('set-cookie'), /;\s*Secure(?:;|$)/i);
+    else assert.doesNotMatch(response.headers.get('set-cookie'), /;\s*Secure(?:;|$)/i);
 
     response = await fetch(`${baseUrl}/api/clients/me`, { headers: { Cookie: cookie } });
     assert.equal(response.status, 401);
@@ -230,6 +234,23 @@ test('logout removes the current session and clears the cookie', async () => {
   } finally {
     remove.mock.restore(); findSession.mock.restore();
   }
+});
+
+test('production proxy keeps rate limits separate for forwarded client IPs', { skip: process.env.NODE_ENV !== 'production' }, async () => {
+  const request = ip => fetch(`${baseUrl}/api/clients/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+    body: '{}',
+  });
+  const first = await request('198.51.100.10');
+  const second = await request('198.51.100.11');
+  const repeat = await request('198.51.100.10');
+  assert.equal(first.status, 400);
+  assert.equal(second.status, 400);
+  assert.equal(repeat.status, 400);
+  const remaining = response => Number(/r=(\d+)/.exec(response.headers.get('ratelimit'))[1]);
+  assert.equal(remaining(first), remaining(second));
+  assert.equal(remaining(repeat), remaining(first) - 1);
 });
 
 test('protected resources require a valid session and only expose the current client records', async () => {
