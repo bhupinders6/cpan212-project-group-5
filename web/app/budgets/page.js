@@ -325,6 +325,26 @@ function BudgetsContent() {
     }
   }
 
+  // to log out the current user
+  async function handleLogout() {
+    try {
+      const response = await clientFetch(
+        "/api/clients/logout",
+        { method: "POST" },
+        router
+      );
+
+      if (response.ok) {
+        router.push("/clients/login");
+        router.refresh();
+      } else {
+        setError("Could not log out. Please try again.");
+      }
+    } catch (err) {
+      setError("Could not log out: " + err.message);
+    }
+  }
+
   return (
     <main className="page-shell">
 
@@ -340,13 +360,32 @@ function BudgetsContent() {
           </p>
         </div>
 
-        <button
-          className="button button-primary"
-          onClick={() => openForm(null)}
-          disabled={!activeMonth}
+        <div
+          className="header-actions"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            flexWrap: "wrap",
+            marginRight: "90px"
+          }}
         >
-          + Add budget
-        </button>
+          <button
+            className="button button-primary"
+            onClick={() => openForm(null)}
+            disabled={!activeMonth}
+          >
+            + Add budget
+          </button>
+
+          <button
+            type="button"
+            className="button"
+            onClick={handleLogout}
+          >
+            Log Out
+          </button>
+        </div>
       </header>
 
       {error && (
