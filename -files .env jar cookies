@@ -1,0 +1,38 @@
+[33mcommit acf1ee0c0dcab675016fdfdf66c9eea1dab89b27[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: SBhupinder <bsingh168@hotmail.com>
+Date:   Tue Dec 8 22:20:29 2026 -0500
+
+    Update README and M5 contributions
+
+ CONTRIBUTIONS.md |  3 [32m++[m[31m-[m
+ api/README.md    | 29 [32m+++++++++++++++++[m[31m------------[m
+ 2 files changed, 19 insertions(+), 13 deletions(-)
+
+[33mcommit 0f33da9eca32f8e74d715ff5737403ac74d9face[m
+Author: SBhupinder <bsingh168@hotmail.com>
+Date:   Tue Dec 8 21:33:45 2026 -0500
+
+    Update api and web env example files after secrets audit
+
+ api/.env.example | 4 [32m+++[m[31m-[m
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+[33mcommit 8c22dafbdab4befafc50a56f7770d3068d12b689[m
+Author: SBhupinder <bsingh168@hotmail.com>
+Date:   Tue Dec 8 21:21:39 2026 -0500
+
+    Add helmet security headers and auth rate limiting
+
+ api/package-lock.json | 42 [32m++++++++++++++++++++++++++++++++++++++++++[m
+ api/package.json      |  2 [32m++[m
+ api/src/app.js        | 15 [32m+++++++++++++[m[31m--[m
+ 3 files changed, 57 insertions(+), 2 deletions(-)
+
+[33mcommit ac3f0e15df7d75114260aba7d07a4e4b5ea39e3c[m
+Author: Sitakant Sarngi <sitakantsarangi1981@gmail.com>
+Date:   Tue Dec 8 16:31:40 2026 -0500
+
+    Updated CONTRIBUTIONS.md
+
+ CONTRIBUTIONS.md | 3 [32m+++[m
+ 1 file changed, 3 insertions(+)

@@ -1,11 +1,8 @@
-
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useCallback } from "react";
+import { Suspense, useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clientFetch } from "../components/clientFetch";
-
 
 function getCurrentMonth() {
   const today = new Date();
@@ -65,7 +62,7 @@ function extractFieldErrors(result) {
   return errors;
 }
 
-export default function BudgetsPage() {
+function BudgetsContent() {
   const [budgets, setBudgets] = useState([]);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -109,7 +106,6 @@ export default function BudgetsPage() {
     },
     [router, searchParams]
   );
-
 
   // to change the format of the month
   function formatMonth(month) {
@@ -329,7 +325,6 @@ export default function BudgetsPage() {
     }
   }
 
-  
   return (
     <main className="page-shell">
 
@@ -471,7 +466,6 @@ export default function BudgetsPage() {
           </div>
         </div>
 
-            
           <span className="budget-count">
             {totalCount} {totalCount === 1 ? "month" : "months"}
           </span>
@@ -637,11 +631,9 @@ export default function BudgetsPage() {
 
           {(fieldErrors.month || fieldErrors.year) && (
             <p className="notice" role="alert">
-              
               {fieldErrors.month || fieldErrors.year}
             </p>
           )}
-
 
           <label htmlFor="budget-amount">
             Budget amount (CAD)
@@ -668,7 +660,7 @@ export default function BudgetsPage() {
               {fieldErrors.monthlyLimit || fieldErrors.currency}
             </p>
           )}
-          
+
           <p className="dialog-help">
             Your remittance spending will be calculated automatically.
           </p>
@@ -702,5 +694,13 @@ export default function BudgetsPage() {
       </dialog>
 
     </main>
+  );
+}
+
+export default function BudgetsPage() {
+  return (
+    <Suspense fallback={<main className="page-shell"><p className="subtitle">Loading budgets...</p></main>}>
+      <BudgetsContent />
+    </Suspense>
   );
 }
