@@ -12,7 +12,7 @@ const remittanceSchema = new mongoose.Schema({
 }, {
   id: false,
   versionKey: false,
-  toJSON: { transform: (_doc, result) => { delete result._id; delete result.clientId; return result; } },
+  toJSON: { transform: (_doc, result) => { delete result._id; return result; } },
 });
 
 export default mongoose.model('Remittance', remittanceSchema);
