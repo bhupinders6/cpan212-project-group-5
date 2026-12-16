@@ -31,3 +31,8 @@
 * **Sitakant Sarangi:** Worked on Client Registration, Login and Logout, Protected Routes and Ownership.
 * **Bhupinder Singh:** Added `helmet` and rate limiting in `api/src/app.js`, updated `api/.env.example` and `web/.env.example`, and updated `api/README.md` with env details, rate-limit notes, and `jar.txt` `curl` steps.
 * **Amrit Tiwana:** Swapped hashing to bcryptjs, added SESSION_SECRET startup guard, fixed update/delete to return 403 for non-owners, and added conditional Edit/Delete buttons to the remittances list.
+
+## M6
+* **Sitakant Sarangi:**
+* **Bhupinder Singh:** Deployed and verified the app on Vercel and Render, fixed `/budgets` header spacing and logout, and tested CRUD and URL filters.
+* **Amrit Tiwana:**

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function ClientLoginPage() {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +43,8 @@ export default function ClientLoginPage() {
 
       form.reset();
       setSuccess(`Logged in successfully as ${result.name}.`);
+      router.push("/budgets");
+      router.refresh();
     } catch (requestError) {
       console.error("Client login failed:", requestError);
       setError("Unable to connect to the server. Please try again.");
