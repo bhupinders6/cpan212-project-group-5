@@ -9,10 +9,11 @@ const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async rewrites() {
+    const apiUrl = process.env.API_URL || "http://localhost:4000";
     return [
       {
-        source: '/api/:path*',
-        destination: 'http://localhost:4000/api/:path*',
+        source: "/api/:path*",
+        destination: `${apiUrl}/api/:path*`,
       },
     ];
   },

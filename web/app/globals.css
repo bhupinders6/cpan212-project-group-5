@@ -395,3 +395,14 @@ th {
     animation: none;
   }
 }
+
+.dark body { background: #121212; color: #e6e6e6; }
+.dark .page-shell { background: #121212; color: #e6e6e6; }
+.dark .detail-card,
+.dark .empty-state { background: #1e1e1e; color: #e6e6e6; border-color: #333; }
+.dark .input-field { background: #1a1a1a; color: #e6e6e6; border-color: #444; }
+.dark .button { background: #2a2a2a; color: #e6e6e6; border-color: #444; }
+.dark .button-primary { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+.dark .notice { background: #2a2a2a; color: #fca5a5; }
+.dark table, .dark th, .dark td { border-color: #333; }
+.dark a { color: #93c5fd; }

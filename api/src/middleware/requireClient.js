@@ -3,6 +3,7 @@ import ClientSession from '../models/clientSession.js';
 import { hashToken } from '../utils/auth.js';
 
 export function getSessionToken(req) {
+  
   const cookies = (req.headers.cookie || '').split(';');
   const sessionCookie = cookies.map(cookie => cookie.trim())
     .find(cookie => cookie.startsWith('client_session='));

@@ -1,4 +1,5 @@
 import './globals.css';
+import ThemeToggle from "./components/ThemeToggle";
 
 export const metadata = {
   title: "Budgets | Remittance Tracker",
@@ -8,7 +9,9 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <ThemeToggle/>
+        {children}</body>
     </html>
   );
 }
