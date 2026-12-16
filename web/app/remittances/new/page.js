@@ -111,7 +111,7 @@ export default function CreateRemittancePage() {
           <label htmlFor="date" style={{ display: "block", marginBottom: "0.5rem", fontWeight: "bold" }}>Date</label>
           <input type="date" id="date" name="date" className="input-field" style={{ width: "100%", padding: "0.5rem", border: fieldErrors.date ? "2px solid red" : "1px solid #ccc", borderRadius: "4px" }} />
           {fieldErrors.date && <span style={{ color: "red", fontSize: "0.875rem" }}>{fieldErrors.date[0]}</span>}
-8
+          
         </div>
 
         <div style={{ marginBottom: "1.5rem" }}>

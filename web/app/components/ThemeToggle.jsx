@@ -29,7 +29,7 @@ export default function ThemeToggle() {
       style={{
         position: "fixed", 
         top: "1rem", 
-        right: "1rem", 
+        right: "12rem", 
         zIndex: 9999,
         padding: "0.5rem 0.75rem", 
         borderRadius: "999px", 
