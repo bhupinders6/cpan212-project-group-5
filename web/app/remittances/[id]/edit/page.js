@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { clientFetch } from "../../../../components/clientFetch";
+import { clientFetch } from "../../../components/clientFetch"; // ✅ FIXED: 3 levels, not 4
 
 export default function EditRemittancePage() {
   const router = useRouter();

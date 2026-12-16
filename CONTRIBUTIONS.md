@@ -35,4 +35,4 @@
 ## M6
 * **Sitakant Sarangi:**
 * **Bhupinder Singh:** Deployed and verified the app on Vercel and Render, fixed `/budgets` header spacing and logout, and tested CRUD and URL filters.
-* **Amrit Tiwana:**
+* **Amrit Tiwana:** Built the Dark Mode toggle (Beyond-the-checklist feature), diagnosed and fixed deployment bugs (Vercel env vars, missing home link, stray "8", button overlap), fixed the API hiding `clientId` so Edit/Delete buttons appear, and built the missing Remittance Edit page.
