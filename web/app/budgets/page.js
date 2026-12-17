@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clientFetch } from "../components/clientFetch";
+import Link from "next/link";
 
 function getCurrentMonth() {
   const today = new Date();
@@ -370,6 +371,9 @@ function BudgetsContent() {
             marginRight: "90px"
           }}
         >
+           <Link href="/" className="button" style={{ marginRight: "1rem" }}>
+            Home
+          </Link>
           <button
             className="button button-primary"
             onClick={() => openForm(null)}

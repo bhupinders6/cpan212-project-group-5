@@ -87,15 +87,18 @@ export default function RemittancesPage() {
   return (
     <main className="page-shell">
       <header className="page-header">
-        <div>
-          <p className="eyebrow">REMITTANCE TRACKER</p>
-          <h1>Remittances</h1>
-          <p className="subtitle">View and manage all your money transfers.</p>
-        </div>
-        <Link href="/remittances/new" className="button button-primary">
-          + Add Remittance
-        </Link>
-      </header>
+  <div>
+    <p className="eyebrow">REMITTANCE TRACKER</p>
+    <h1>Remittances</h1>
+    <p className="subtitle">View and manage all your money transfers.</p>
+  </div>
+  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+    <Link href="/" className="button">Home</Link>
+    <Link href="/remittances/new" className="button button-primary">
+      + Add Remittance
+    </Link>
+  </div>
+</header>
 
       {/* Filter & Sort Controls */}
       <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
