@@ -28,8 +28,8 @@ export default function ThemeToggle() {
       aria-label="Toggle dark mode"
       style={{
         position: "fixed", 
-        top: "1rem", 
-        right: "12rem", 
+        bottom: "1rem", 
+        right: "1rem", 
         zIndex: 9999,
         padding: "0.5rem 0.75rem", 
         borderRadius: "999px", 
