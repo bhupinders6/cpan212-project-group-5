@@ -23,8 +23,8 @@ Remittance Tracker helps international students in Canada track money sent home,
 
 ## Live Links
 
-- **Web App (Vercel):** [PASTE VERCEL URL HERE]
-- **API (Render):** [PASTE RENDER URL HERE]
+- **Web App (Vercel):** https://cpan212-project-group-5.vercel.app
+- **API (Render):** https://cpan212-project-group-5.onrender.com
 
 ## Team & Contributions
 
