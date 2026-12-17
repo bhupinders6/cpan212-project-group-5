@@ -70,8 +70,10 @@ export default function HomePage() {
               Register a Client
             </Link>
           </div>
+          
         </article>
       </section>
     </main>
+    
   );
 }

@@ -483,6 +483,7 @@ th {
   background: #1e293b;
   color: #f1f5f9;
   border-color: #475569;
+  
 }
 
 .dark .button:hover {
@@ -517,4 +518,10 @@ th {
 
 .dark a {
   color: #93c5fd;
+}
+
+@media (max-width: 768px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
 }
