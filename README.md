@@ -60,7 +60,7 @@ Full per-milestone breakdown in [CONTRIBUTIONS.md](./CONTRIBUTIONS.md).
 
 ## Video Presentation
 
-[PASTE YOUTUBE LINK HERE]
+https://youtu.be/eADZLJQofuo
 
 ## AI Use
 
